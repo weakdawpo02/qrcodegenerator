@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: auto;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(255, 215, 0, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 100%, rgba(255, 215, 0, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 0% 50%, rgba(255, 215, 0, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 50%, rgba(255, 215, 0, 0.08) 0%, transparent 50%);
+            z-index: 0;
+            pointer-events: none;
+            animation: sacredGlow 8s ease-in-out infinite;
+        }
+
+        @keyframes sacredGlow {
+
+            0%,
+            100% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        body::after {
+            content: '-Jmdv';
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            color: rgba(255, 215, 0, 0.3);
+            font-size: 12px;
+            font-style: italic;
+            z-index: 2;
+            pointer-events: none;
+            letter-spacing: 2px;
+        }
+
+        #smokeCanvas {
+            display: none;
+        }
+
+        .container {
+            background: #1a1a1a;
+            border-radius: 0px;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.3), inset 0 0 40px rgba(255, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            border: 3px solid #ffd700;
+            position: relative;
+            z-index: 10;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 1px dashed #ff0000;
+            border-radius: 0px;
+            pointer-events: none;
+        }
+
+        h1 {
+            color: #ffd700;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 2px 2px 8px rgba(255, 215, 0, 0.5);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #ffd700;
+            font-weight: 900;
+            margin-bottom: 8px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ff0000;
+            border-radius: 0px;
+            font-size: 14px;
+            transition: all 0.3s;
+            background: #0a0a0a;
+            color: #ffd700;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ffd700;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+        }
+
+        input::placeholder {
+            color: #666;
+        }
+
+        input[type="date"] {
+            background: #1a1a1a;
+            color: #ffd700;
+        }
+
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1) brightness(1.2);
+            cursor: pointer;
+        }
+
+        input[type="date"]::-webkit-outer-spin-button,
+        input[type="date"]::-webkit-inner-spin-button {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 900;
+            border: 2px solid #ffd700;
+            border-radius: 0px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 120px;
+        }
+
+        .btn-generate {
+            background: #ff0000;
+            color: #000;
+        }
+
+        .btn-generate:hover {
+            background: #ffd700;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            transform: scale(1.05);
+        }
+
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-clear {
+            background: #1a1a1a;
+            color: #ffd700;
+            border-color: #ffd700;
+        }
+
+        .btn-clear:hover {
+            background: #ffd700;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+
+        .btn-download {
+            background: #ff0000;
+            color: #000;
+            border-color: #ffd700;
+            width: auto;
+            margin-top: 0;
+        }
+
+        .btn-download:hover {
+            background: #ffd700;
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            transform: scale(1.05);
+        }
+
+        .preview-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px dashed #ff0000;
+            display: none;
+        }
+
+        .preview-section.show {
+            display: block;
+        }
+
+        .preview-text {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 0px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #ffd700;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #ff0000;
+        }
+
+        .preview-section h3 {
+            color: #ffd700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 900;
+            margin-bottom: 15px;
+        }
+
+        .qr-code-section {
+            text-align: center;
+            display: none;
+        }
+
+        .qr-code-section.show {
+            display: block;
+        }
+
+        .qr-code-section h3 {
+            color: #ffd700;
+            font-size: 12px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 900;
+        }
+
+        #qrcode {
+            display: inline-block;
+            padding: 15px;
+            background: #fff;
+            border: 3px solid #ffd700;
+            border-radius: 0px;
+        }
+
+        .error-message {
+            color: #ff0000;
+            font-size: 12px;
+            margin-top: 10px;
+            display: none;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .text-display-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #0a0a0a;
+            border-radius: 0px;
+            display: none;
+            border: 2px dashed #ff0000;
+        }
+
+        .text-display-section.show {
+            display: block;
+        }
+
+        .text-display-section h3 {
+            color: #ffd700;
+            font-size: 12px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 900;
+        }
+
+        .scanned-text {
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 0px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #ffd700;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #ff0000;
+        }
+
+        .photo-preview {
+            margin-top: 10px;
+            width: 100px;
+            height: 120px;
+            border: 2px solid #ffd700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a0a;
+        }
+
+        .photo-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+        }
+
+        #idCard {
+            display: none !important;
+            width: 450px;
+            background: transparent;
+            margin-top: 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        #idCard.show {
+            display: block !important;
+        }
+
+        .id-side {
+            width: 450px;
+            height: 280px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid #c0a86f;
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(192, 168, 111, 0.2);
+            position: relative;
+            border-radius: 4px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .id-header {
+            text-align: center;
+            border-bottom: 2px solid #c0a86f;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        .id-header h2 {
+            color: #c0a86f;
+            font-size: 12px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            line-height: 1.3;
+            font-weight: 700;
+        }
+
+        .id-header-subtitle {
+            color: #a0a0a0;
+            font-size: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        .id-front {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100%;
+        }
+
+        .id-back {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 15px;
+        }
+
+        .id-footer {
+            border-top: 1px solid #444;
+            padding-top: 8px;
+            text-align: center;
+            color: #888;
+            font-size: 7px;
+            letter-spacing: 1px;
+        }
+
+        .id-content {
+            display: flex;
+            gap: 15px;
+            height: 150px;
+            margin-bottom: 12px;
+        }
+
+        .id-photo {
+            width: 90px;
+            height: 110px;
+            border: 3px solid #c0a86f;
+            background: #000;
+            flex-shrink: 0;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
+            border-radius: 2px;
+        }
+
+        .id-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .id-info {
+            flex: 1;
+            color: #e0e0e0;
+            font-size: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+        }
+
+        .id-info-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .id-info-label {
+            font-weight: 700;
+            width: 55px;
+            text-transform: uppercase;
+            font-size: 8px;
+            color: #c0a86f;
+            letter-spacing: 0.5px;
+        }
+
+        .id-info-value {
+            flex: 1;
+            border-bottom: 1px solid #444;
+            padding: 2px 4px;
+            color: #ffffff;
+        }
+
+        .id-qrcode {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .id-qrcode h3 {
+            color: #c0a86f;
+            font-size: 9px;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        .id-back-label {
+            color: #c0a86f;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 700;
+        }
+
+        #idQrcode {
+            display: inline-block;
+            padding: 8px;
+            background: #ffffff;
+            border: 2px solid #c0a86f;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            border-radius: 2px;
+        }
+
+        #idQrcode img {
+            width: 80px !important;
+            height: 80px !important;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            button {
+                font-size: 11px;
+                padding: 10px 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>TAU GAMMA PHI<br>LIBIS COMMUNITY<br>CHAPTER<br>QR CODE GENERATOR</h1>
+
+        <div class="form-group">
+            <label for="photo">Photo</label>
+            <input type="file" id="photo" accept="image/*">
+            <div id="photoPreview" class="photo-preview"></div>
+        </div>
+
+        <div class="form-group">
+            <label for="alexis">Alexis</label>
+            <input type="text" id="alexis" placeholder="Enter name">
+        </div>
+
+        <div class="form-group">
+            <label for="batchName">Batch Name</label>
+            <input type="text" id="batchName" placeholder="Enter batch name">
+        </div>
+
+        <div class="form-group">
+            <label for="chapter">Chapter</label>
+            <input type="text" id="chapter" placeholder="Enter chapter">
+        </div>
+
+        <div class="form-group">
+            <label for="dob">Date of Birth</label>
+            <input type="date" id="dob">
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="button-group">
+            <button class="btn-generate" id="generateBtn">Preview</button>
+            <button class="btn-clear" id="clearBtn">Clear</button>
+            <button class="btn-download" id="downloadBtn">Download ID Card</button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <h3>Preview</h3>
+            <div class="preview-text" id="previewText"></div>
+        </div>
+
+        <div class="qr-code-section" id="qrSection">
+            <h3>Your QR Code</h3>
+            <div id="qrcode"></div>
+        </div>
+
+        <div class="text-display-section" id="textSection">
+            <h3>Scanned Information</h3>
+            <div class="scanned-text" id="scannedText"></div>
+        </div>
+
+        <div id="idCard"></div>
+    </div>
+
+    <script>
+        const photoInput = document.getElementById('photo');
+        const photoPreview = document.getElementById('photoPreview');
+        const alexisInput = document.getElementById('alexis');
+        const batchNameInput = document.getElementById('batchName');
+        const chapterInput = document.getElementById('chapter');
+        const dobInput = document.getElementById('dob');
+        const generateBtn = document.getElementById('generateBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const previewSection = document.getElementById('previewSection');
+        const previewText = document.getElementById('previewText');
+        const qrSection = document.getElementById('qrSection');
+        const errorMessage = document.getElementById('errorMessage');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const textSection = document.getElementById('textSection');
+        const scannedText = document.getElementById('scannedText');
+
+        function formatDateToMMDDYYYY(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${month}/${day}/${year}`;
+        }
+
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    photoPreview.innerHTML = `<img src="${event.target.result}" alt="Photo">`;
+                    validateInputs();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function validateInputs() {
+            const fields = [photoInput, alexisInput, batchNameInput, chapterInput, dobInput];
+            const isEmpty = fields.some(field => {
+                if (field.type === 'file') {
+                    return field.files.length === 0;
+                }
+                return field.value.trim() === '';
+            });
+
+            if (isEmpty) {
+                errorMessage.textContent = 'Please fill in all fields before generating ID.';
+                errorMessage.classList.add('show');
+                generateBtn.disabled = true;
+                return false;
+            }
+
+            errorMessage.classList.remove('show');
+            generateBtn.disabled = false;
+            return true;
+        }
+
+        function generateQRCode() {
+            if (!validateInputs()) return;
+
+            const formattedDOB = formatDateToMMDDYYYY(dobInput.value);
+
+            const qrText = `TAU GAMMA PHI - LIBIS COMMUNITY CHAPTER
+Alexis: ${alexisInput.value}
+Batch Name: ${batchNameInput.value}
+Chapter: ${chapterInput.value}
+Date of Birth: ${formattedDOB}`;
+
+            previewText.textContent = qrText;
+            previewSection.classList.add('show');
+
+            // Generate ID Card
+            const photoSrc = photoPreview.querySelector('img')?.src;
+            const idCard = document.getElementById('idCard');
+            idCard.innerHTML = `
+                <!-- FRONT SIDE -->
+                <div class="id-side id-front">
+                    <div class="id-header">
+                        <h2>TAU GAMMA PHI<br>LIBIS COMMUNITY<br>CHAPTER ID</h2>
+                        <div class="id-header-subtitle">OFFICIAL MEMBERSHIP CARD</div>
+                    </div>
+                    
+                    <div class="id-content">
+                        <div class="id-photo">
+                            <img src="${photoSrc}" alt="Member Photo">
+                        </div>
+                        <div class="id-info">
+                            <div class="id-info-line">
+                                <span class="id-info-label">Alexis:</span>
+                                <span class="id-info-value">${alexisInput.value}</span>
+                            </div>
+                            <div class="id-info-line">
+                                <span class="id-info-label">Batch:</span>
+                                <span class="id-info-value">${batchNameInput.value}</span>
+                            </div>
+                            <div class="id-info-line">
+                                <span class="id-info-label">Chapter:</span>
+                                <span class="id-info-value">${chapterInput.value}</span>
+                            </div>
+                            <div class="id-info-line">
+                                <span class="id-info-label">Date of Birth:</span>
+                                <span class="id-info-value">${formattedDOB}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="id-footer">
+                        ISSUED BY TAU GAMMA PHI LIBIS COMMUNITY
+                    </div>
+                </div>
+
+                <!-- BACK SIDE -->
+                <div class="id-side id-back">
+                    <div class="id-back-label">SCAN FOR VERIFICATION</div>
+                    <div class="id-qrcode">
+                        <h3>QR CODE</h3>
+                        <div id="idQrcode"></div>
+                    </div>
+                </div>
+            `;
+
+            idCard.classList.add('show');
+
+            // Generate QR code with delay
+            setTimeout(() => {
+                const qrContainer = document.getElementById('idQrcode');
+                qrContainer.innerHTML = '';
+
+                // Create a temporary container for QR generation
+                const tempContainer = document.createElement('div');
+                tempContainer.style.position = 'absolute';
+                tempContainer.style.left = '-9999px';
+                document.body.appendChild(tempContainer);
+
+                new QRCode(tempContainer, {
+                    text: qrText,
+                    width: 120,
+                    height: 120,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                // Convert canvas to image after rendering
+                setTimeout(() => {
+                    const canvas = tempContainer.querySelector('canvas');
+                    if (canvas) {
+                        const imageData = canvas.toDataURL('image/png');
+                        qrContainer.innerHTML = `<img src="${imageData}" alt="QR Code" style="width: 120px; height: 120px; image-rendering: pixelated;">`;
+                    }
+                    // Remove temporary container
+                    document.body.removeChild(tempContainer);
+                }, 100);
+            }, 500);
+
+            downloadBtn.disabled = false;
+        }
+
+        function clearForm() {
+            alexisInput.value = '';
+            batchNameInput.value = '';
+            chapterInput.value = '';
+            dobInput.value = '';
+            previewSection.classList.remove('show');
+            qrSection.classList.remove('show');
+            textSection.classList.remove('show');
+            errorMessage.classList.remove('show');
+            document.getElementById('qrcode').innerHTML = '';
+            generateBtn.disabled = true;
+            downloadBtn.disabled = true;
+        }
+
+        function downloadQRCode() {
+            const idCard = document.getElementById('idCard');
+            if (idCard.classList.contains('show')) {
+                setTimeout(() => {
+                    html2canvas(idCard, {
+                        backgroundColor: '#1a1a1a',
+                        scale: 3,
+                        allowTaint: true,
+                        useCORS: true,
+                        logging: false,
+                        onclone: (doc) => {
+                            // Ensure all elements are visible in clone
+                            const clonedIdCard = doc.getElementById('idCard');
+                            if (clonedIdCard) {
+                                clonedIdCard.style.display = 'block';
+                            }
+                        }
+                    }).then(canvas => {
+                        const link = document.createElement('a');
+                        link.href = canvas.toDataURL('image/png');
+                        link.download = `${alexisInput.value}_ID.png`;
+                        link.click();
+                    }).catch(err => {
+                        console.error('Download failed:', err);
+                        alert('Failed to download ID. Please try again.');
+                    });
+                }, 1500);
+            }
+        }
+
+        generateBtn.addEventListener('click', generateQRCode);
+        clearBtn.addEventListener('click', clearForm);
+        downloadBtn.addEventListener('click', downloadQRCode);
+        generateBtn.disabled = true;
+        downloadBtn.disabled = true;
+
+        // Check fields on input to enable/disable button
+        [alexisInput, batchNameInput, chapterInput, dobInput].forEach(input => {
+            input.addEventListener('input', validateInputs);
+            input.addEventListener('change', validateInputs);
+        });
+
+        // Optional: Allow Enter key to generate QR code
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+                generateQRCode();
+            }
+        });
+    </script>
+
+    <!-- Realistic Smoke Effect -->
+    <canvas id="smokeCanvas"
+        style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;">
+    </canvas>
+    <script>
+        const smokeCanvas = document.getElementById('smokeCanvas');
+        const ctx = smokeCanvas.getContext('2d');
+        smokeCanvas.width = window.innerWidth;
+        smokeCanvas.height = window.innerHeight;
+
+        let particles = [];
+        let time = 0;
+
+        class SmokeParticle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.baseX = x;
+                this.baseY = y;
+                this.size = Math.random() * 80 + 40;
+                this.maxSize = this.size + Math.random() * 100 + 50;
+                this.speedY = Math.random() * 0.5 + 0.2;
+                this.speedX = (Math.random() - 0.5) * 0.3;
+                this.opacity = Math.random() * 0.4 + 0.2;
+                this.decay = Math.random() * 0.002 + 0.0008;
+                this.wobble = Math.random() * Math.PI * 2;
+                this.wobbleSpeed = Math.random() * 0.02 + 0.01;
+                this.lifespan = 0;
+            }
+
+            update() {
+                this.lifespan++;
+
+                // Upward movement
+                this.y -= this.speedY;
+
+                // Horizontal drift with wobble
+                this.wobble += this.wobbleSpeed;
+                this.x += this.speedX + Math.sin(this.wobble) * 0.5;
+
+                // Size expansion
+                this.size = this.baseX + (this.maxSize - this.baseX) * (this.lifespan / 200);
+
+                // Opacity fade
+                this.opacity -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.opacity);
+
+                // Create soft gradient for realistic smoke
+                const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
+                gradient.addColorStop(0, `rgba(200, 200, 200, ${this.opacity * 0.8})`);
+                gradient.addColorStop(0.5, `rgba(150, 150, 150, ${this.opacity * 0.4})`);
+                gradient.addColorStop(1, `rgba(100, 100, 100, 0)`);
+
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        function createParticles() {
+            // Create particles at random positions along bottom
+            if (particles.length < 12) {
+                const randomX = Math.random() * smokeCanvas.width;
+                const randomY = smokeCanvas.height + Math.random() * 50;
+                particles.push(new SmokeParticle(randomX, randomY));
+            }
+        }
+
+        function animateSmoke() {
+            // Clear with slight opacity for trailing effect
+            ctx.fillStyle = 'rgba(10, 10, 10, 0.02)';
+            ctx.fillRect(0, 0, smokeCanvas.width, smokeCanvas.height);
+
+            time++;
+            createParticles();
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw(ctx);
+
+                if (particles[i].opacity <= 0 || particles[i].y < -100) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animateSmoke);
+        }
+
+        window.addEventListener('resize', () => {
+            smokeCanvas.width = window.innerWidth;
+            smokeCanvas.height = window.innerHeight;
+        });
+
+        animateSmoke();
+    </script>
+</body>
+
+</html>
